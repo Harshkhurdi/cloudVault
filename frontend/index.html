@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CloudVault - Multi-Account Free Storage Aggregator</title>
+    <meta name="description" content="Aggregate multiple free cloud accounts into a unified 150+ GB storage pool with auto-chunking, load balancing, and file management.">
+    <!-- Google Fonts: Outfit & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Navigation Header -->
+        <header class="navbar">
+            <div class="brand">
+                <div class="logo-icon">
+                    <i class="fa-solid fa-cloud-bolt"></i>
+                </div>
+                <div class="brand-text">
+                    <h1>CloudVault</h1>
+                    <span class="badge">Multi-Cloud Pool</span>
+                </div>
+            </div>
+            <div class="nav-actions">
+                <button id="btn-export-rclone" class="btn btn-secondary">
+                    <i class="fa-solid fa-terminal"></i> Export rclone.conf
+                </button>
+                <button id="btn-add-account" class="btn btn-primary">
+                    <i class="fa-solid fa-plus"></i> Add Account
+                </button>
+            </div>
+        </header>
+
+        <!-- Stats Grid -->
+        <section class="stats-grid">
+            <div class="stat-card glass-card primary-accent">
+                <div class="stat-icon"><i class="fa-solid fa-database"></i></div>
+                <div class="stat-info">
+                    <span class="stat-label">Total Pool Capacity</span>
+                    <h2 id="stat-total-cap">0.00 GB</h2>
+                    <div class="progress-bar-bg">
+                        <div id="pool-progress-bar" class="progress-bar-fill" style="width: 0%;"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="stat-card glass-card">
+                <div class="stat-icon success-color"><i class="fa-solid fa-chart-pie"></i></div>
+                <div class="stat-info">
+                    <span class="stat-label">Available Free Space</span>
+                    <h2 id="stat-free-space">0.00 GB</h2>
+                    <span class="stat-subtext" id="stat-used-text">0.00 B Used</span>
+                </div>
+            </div>
+
+            <div class="stat-card glass-card">
+                <div class="stat-icon info-color"><i class="fa-solid fa-cubes-stacked"></i></div>
+                <div class="stat-info">
+                    <span class="stat-label">Connected Accounts</span>
+                    <h2 id="stat-account-count">0</h2>
+                    <span class="stat-subtext">Unified Storage Engine</span>
+                </div>
+            </div>
+
+            <div class="stat-card glass-card">
+                <div class="stat-icon warning-color"><i class="fa-solid fa-file-arrow-up"></i></div>
+                <div class="stat-info">
+                    <span class="stat-label">Stored Virtual Files</span>
+                    <h2 id="stat-file-count">0</h2>
+                    <span class="stat-subtext">Auto-chunked & balanced</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Main Workspace split view -->
+        <main class="workspace-grid">
+            <!-- Left Panel: Account Pool Manager -->
+            <section class="panel glass-panel">
+                <div class="panel-header">
+                    <h3><i class="fa-solid fa-cloud"></i> Connected Cloud Accounts</h3>
+                    <span class="sub-badge" id="account-pool-badge">8 Accounts Connected</span>
+                </div>
+
+                <div id="account-list" class="account-list-container">
+                    <!-- Account cards dynamically inserted here -->
+                </div>
+            </section>
+
+            <!-- Right Panel: Upload Zone & Virtual File Explorer -->
+            <section class="panel glass-panel">
+                <div class="panel-header">
+                    <h3><i class="fa-solid fa-folder-tree"></i> Virtual File Explorer</h3>
+                    <div class="search-box">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                        <input type="text" id="file-search-input" placeholder="Search files in pool...">
+                    </div>
+                </div>
+
+                <!-- Drag & Drop File Upload Area -->
+                <div id="drop-zone" class="drop-zone">
+                    <input type="file" id="file-input" class="file-input-hidden">
+                    <div class="drop-zone-content">
+                        <div class="upload-icon-circle">
+                            <i class="fa-solid fa-cloud-arrow-up"></i>
+                        </div>
+                        <h4>Drag & Drop files to upload</h4>
+                        <p>CloudVault will auto-split and distribute chunks across your cloud accounts</p>
+                        <button class="btn btn-secondary btn-sm" onclick="document.getElementById('file-input').click()">
+                            Browse Local Files
+                        </button>
+                    </div>
+                    <div id="upload-progress-container" class="upload-progress-container hidden">
+                        <div class="spinner-icon"><i class="fa-solid fa-circle-notch fa-spin"></i></div>
+                        <span id="upload-status-text">Uploading and auto-balancing chunks...</span>
+                    </div>
+                </div>
+
+                <!-- File List Table -->
+                <div class="table-container">
+                    <table class="file-table">
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>Size</th>
+                                <th>Chunks</th>
+                                <th>Uploaded</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="file-list-body">
+                            <!-- Dynamic File Rows -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Modal: Add Cloud Account -->
+    <div id="modal-add-account" class="modal-overlay hidden">
+        <div class="modal-card glass-modal">
+            <div class="modal-header">
+                <h3><i class="fa-solid fa-plus-circle"></i> Add Cloud Storage Account</h3>
+                <button class="close-modal" id="close-modal-add">&times;</button>
+            </div>
+            <form id="form-add-account" class="modal-form">
+                <div class="form-group">
+                    <label for="acc-name">Account Label / Name</label>
+                    <input type="text" id="acc-name" placeholder="e.g. Work Google Drive #2" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="acc-provider">Cloud Provider</label>
+                    <select id="acc-provider" required>
+                        <option value="google_drive">Google Drive (15 GB Free)</option>
+                        <option value="mega">MEGA (20 GB Free)</option>
+                        <option value="box">Box (10 GB Free)</option>
+                        <option value="pcloud">pCloud (10 GB Free)</option>
+                        <option value="onedrive">Microsoft OneDrive (5 GB Free)</option>
+                        <option value="proton_drive">Proton Drive (5 GB Free)</option>
+                        <option value="dropbox">Dropbox (2 GB Free)</option>
+                        <option value="custom_webdav">Custom WebDAV / Other</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="acc-remote">rclone Remote</label>
+                    <select id="acc-remote" required>
+                        <option value="">Loading remotes…</option>
+                    </select>
+                    <small style="color: var(--text-dim); font-size: 11px;">Configure remotes with `rclone config` — they appear here automatically.</small>
+                </div>
+
+                <div class="form-group">
+                    <label for="acc-gb">Storage Capacity (GB)</label>
+                    <input type="number" id="acc-gb" step="0.5" placeholder="Auto-detected from remote">
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" id="btn-cancel-add">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Connect Account</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Chunk Map Visualizer -->
+    <div id="modal-chunk-map" class="modal-overlay hidden">
+        <div class="modal-card glass-modal modal-lg">
+            <div class="modal-header">
+                <h3 id="chunk-modal-title"><i class="fa-solid fa-sitemap"></i> File Chunk Distribution Map</h3>
+                <button class="close-modal" id="close-modal-chunks">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="chunk-summary-banner">
+                    <div id="chunk-file-info">Loading chunk distribution...</div>
+                </div>
+                <div id="chunk-cards-grid" class="chunk-cards-grid">
+                    <!-- Dynamic Chunk Cards -->
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" id="btn-close-chunks">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Rclone Union Exporter -->
+    <div id="modal-rclone" class="modal-overlay hidden">
+        <div class="modal-card glass-modal modal-lg">
+            <div class="modal-header">
+                <h3><i class="fa-solid fa-terminal"></i> Rclone Union Configuration</h3>
+                <button class="close-modal" id="close-modal-rclone">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p class="modal-desc">Copy this configuration into your <code>~/.config/rclone/rclone.conf</code> to mount your combined ~150GB pool as a FUSE virtual drive on macOS/Linux:</p>
+                <textarea id="rclone-config-text" class="code-textarea" readonly></textarea>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-primary" id="btn-copy-rclone">
+                    <i class="fa-solid fa-copy"></i> Copy Configuration
+                </button>
+                <button type="button" class="btn btn-secondary" id="btn-close-rclone">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>

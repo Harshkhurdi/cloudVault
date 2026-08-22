@@ -1,0 +1,16 @@
+# CloudVault runtime data — never commit real mappings/tokens
+cloud_vault.db
+vault_data/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# OS junk
+.DS_Store
+Thumbs.db
+
+# Editors
+.vscode/
+.idea/
